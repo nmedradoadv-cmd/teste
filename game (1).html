@@ -1,0 +1,457 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Fugitivo no Bar</title>
+    <style>
+        body {
+            background: url('noir-bar-bg.jpg') no-repeat center center fixed;
+            background-size: cover;
+            background-color: #1a1a1a;
+            color: #f0f0f0;
+            font-family: 'Courier New', monospace;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+        }
+
+        .snow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: transparent;
+        }
+
+        .snowflake {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            opacity: 0.8;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh);
+            }
+        }
+
+        #intro, #profiles, #game {
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 30px;
+            width: 70%;
+            border: 1px solid #444;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+            line-height: 1.6;
+        }
+
+        #profiles, #game {
+            display: none;
+        }
+
+        h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 30px;
+            margin-bottom: 15px;
+        }
+
+        p {
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        a {
+            color: #f0f0f0;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        a:hover {
+            color: #aaa;
+        }
+
+        button {
+            background-color: #444;
+            color: #f0f0f0;
+            border: 1px solid #666;
+            padding: 12px 24px;
+            font-family: 'Courier New', monospace;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #666;
+        }
+
+        #narrative {
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            margin: 20px auto;
+            width: 80%;
+            text-align: center;
+            border: 1px solid #444;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+            font-size: 20px;
+        }
+
+        #cards {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px auto;
+            width: 80%;
+        }
+
+        .card {
+            background-color: rgba(0, 0, 0, 0.7);
+            border: 1px solid #666;
+            padding: 20px;
+            width: 220px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 0 5px rgba(255, 255, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .card p {
+            font-size: 20px;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        #accusation {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            margin: 20px auto;
+            width: 80%;
+        }
+
+        #suspects {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+        }
+
+        .suspect {
+            text-align: center;
+            cursor: pointer;
+            background-color: rgba(0, 0, 0, 0.7);
+            border: 1px solid #666;
+            padding: 12px;
+            width: 120px;
+            transition: transform 0.2s;
+        }
+
+        .suspect p {
+            font-size: 20px;
+        }
+
+        .suspect:hover {
+            transform: scale(1.05);
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 24px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div id="intro">
+        <h1>O Fugitivo no Bar</h1>
+        <p>Você é um detetive experiente, viajando em um trem noturno através de uma paisagem coberta de neve. O inverno castiga a região, e a nevasca lá fora é implacável, transformando o mundo em um véu branco e gélido.</p>
+        <p>Minutos atrás, o trem parou abruptamente em uma pequena estação isolada. O motivo? Um crime chocante: um policial foi encontrado morto em sua poltrona, com uma facada precisa no peito. Ao lado dele, a poltrona onde estava um prisioneiro algemado — agora vazia. O fugitivo, um criminoso perigoso sendo levado para uma nova detenção, aproveitou o caos para escapar.</p>
+        <p>A nevasca bloqueou todas as saídas da estação, e o único refúgio é um bar antigo e mal iluminado, onde os poucos passageiros do trem se reuniram. A tensão paira no ar, misturada com o cheiro de uísque e cigarros. Entre os presentes, estão cinco suspeitos, e um deles é o fugitivo disfarçado.</p>
+        <p>Como detetive, sua missão é clara: você tem até o amanhecer, quando a nevasca deve ceder, para descobrir quem é o fugitivo. Você terá 10 oportunidades para interrogar, observar ou investigar pistas, ou arriscar uma acusação direta. Cada escolha pode revelar algo crucial — ou uma mentira bem contada. Use sua lógica e instinto para separar verdade de engano.</p>
+        <p>Escolha com cuidado. O fugitivo está entre eles, e ele não hesitará em enganar para escapar.</p>
+        <p>Jogo criado por Everton Medrado. Siga no Instagram: <a href="https://www.instagram.com/evertonmedrado/" target="_blank">evertonmedrado</a></p>
+        <button onclick="showProfiles()">Começar Investigação</button>
+    </div>
+    <div id="profiles">
+        <h1>Suspeitos no Bar</h1>
+        <h2>Sr. Preto</h2>
+        <p>Um homem de meia-idade com um casaco longo preto, tão escuro quanto a noite. Seu chapéu fedora está inclinado, cobrindo parcialmente seus olhos penetrantes. Uma cicatriz fina corta sua bochecha esquerda, e ele segura um copo de uísque com mãos firmes, mas inquietas.</p>
+        <h2>Sr. Branco</h2>
+        <p>Um cavalheiro elegante com um terno branco impecável, destoando do ambiente sombrio do bar. Seus cabelos grisalhos estão penteados para trás, e ele ajusta constantemente seus óculos de armação fina, lançando olhares desconfiados ao redor.</p>
+        <h2>Sr. Azul</h2>
+        <p>Um sujeito robusto vestindo um sobretudo azul-marinho e um cachecol desleixado. Sua barba rala está mal aparada, e ele mantém as mãos nos bolsos, como se escondesse algo. Seu olhar é evasivo, raramente fixando-se em alguém por muito tempo.</p>
+        <h2>Sra. Rosa</h2>
+        <p>Uma mulher de aparência sofisticada, com um vestido rosa-salmão que contrasta com o ambiente. Seus cabelos loiros estão presos em um coque elegante, e ela fuma um cigarro com uma piteira longa, exalando fumaça com uma calma quase calculada.</p>
+        <h2>Sra. Verde</h2>
+        <p>Uma figura enigmática em um casaco verde-oliva, com um lenço de seda cobrindo parcialmente o rosto. Seus olhos castanhos parecem observar tudo, e ela tamborila os dedos na mesa, como se estivesse ansiosa por algo.</p>
+        <button onclick="startGame()">Iniciar Interrogatório</button>
+    </div>
+    <div id="game">
+        <div id="narrative">Bem-vindo ao bar da estação durante a nevasca. Você é o detetive. Escolha suas ações com sabedoria para encontrar o fugitivo.</div>
+        <div id="cards"></div>
+        <div id="accusation">
+            <h2>Acuse o fugitivo:</h2>
+            <div id="suspects"></div>
+            <div id="result"></div>
+        </div>
+    </div>
+    <div class="snow" id="snow"></div>
+    <audio id="bgMusic" loop hidden>
+        <source src="suspense-jazz-bg.mp3" type="audio/mpeg">
+        Seu navegador não suporta o elemento de áudio.
+    </audio>
+
+    <script>
+        function showProfiles() {
+            document.getElementById('intro').style.display = 'none';
+            document.getElementById('profiles').style.display = 'block';
+            const bgMusic = document.getElementById('bgMusic');
+            bgMusic.volume = 0.2;
+            bgMusic.play().catch(e => console.log('Erro ao reproduzir áudio:', e));
+        }
+
+        function startGame() {
+            document.getElementById('profiles').style.display = 'none';
+            document.getElementById('game').style.display = 'block';
+            displayCards();
+        }
+
+        const suspects = [
+            { name: 'Sr. Preto' },
+            { name: 'Sr. Branco' },
+            { name: 'Sr. Azul' },
+            { name: 'Sra. Rosa' },
+            { name: 'Sra. Verde' }
+        ];
+
+        const fugitive = suspects[Math.floor(Math.random() * suspects.length)];
+
+        const positiveClues = [
+            { 
+                action: 'Verificar bagagem', 
+                response: 'Você encontra um revólver com um coldre bordado com um distintivo. O suspeito diz: "É apenas uma lembrança de família, não significa nada!"',
+                explanation: 'O revólver na bagagem era a arma usada para matar o policial no trem, confirmando que o suspeito é o assassino fugitivo.'
+            },
+            { 
+                action: 'Observar pulsos', 
+                response: 'Você nota marcas nos pulsos, que o suspeito cobre rapidamente com as mangas, dizendo: "São apenas arranhões de um acidente recente."',
+                explanation: 'As marcas nos pulsos são evidências de que o suspeito forçou as algemas para escapar após o crime no trem.'
+            },
+            { 
+                action: 'Observar comportamento', 
+                response: 'O suspeito parece nervoso e pega algo do balcão discretamente. Ele murmura: "Estou apenas preocupado com a nevasca."',
+                explanation: 'O comportamento nervoso e a tentativa de pegar algo do balcão sugerem que o suspeito planejava usar um objeto como arma para facilitar sua fuga.'
+            },
+            { 
+                action: 'Verificar ticket', 
+                response: 'O suspeito hesita e diz que perdeu o ticket do trem na confusão do bar.',
+                explanation: 'A ausência do ticket indica que o suspeito descartou evidências de sua presença no trem, onde cometeu o crime.'
+            }
+        ];
+
+        const selectedClues = [];
+        while (selectedClues.length < 2) {
+            const clue = positiveClues[Math.floor(Math.random() * positiveClues.length)];
+            if (!selectedClues.includes(clue)) {
+                selectedClues.push(clue);
+            }
+        }
+
+        const negativeClues = [
+            { action: 'Verificar bagagem', response: 'A bagagem contém apenas roupas e itens pessoais comuns. O suspeito diz: "Viajo leve, nada de especial aqui."' },
+            { action: 'Observar tatuagem', response: 'Você nota uma tatuagem de um desenho abstrato. O suspeito diz: "Fiz isso anos atrás, gosto de arte." Ele parece calmo.' },
+            { action: 'Verificar ferramentas', response: 'O suspeito carrega uma pequena faca de bolso, limpa e comum. Ele diz: "Uso para tarefas do dia a dia."'},
+            { action: 'Observar nervosismo', response: 'O suspeito parece um pouco inquieto, mas diz: "É só o frio, estou bem."'},
+            { action: 'Observar consumo', response: 'O suspeito está tomando um café no bar. Ele diz: "Preciso me manter acordado nessa nevasca."'},
+            { action: 'Interrogar', response: 'O suspeito diz que estava no trem para visitar familiares e não notou nada estranho.' }
+        ];
+
+        const actionTypes = ['Interrogar', 'Observar comportamento', 'Verificar bagagem', 'Observar pulsos', 'Verificar ticket', 'Observar tatuagem', 'Verificar ferramentas', 'Observar nervosismo', 'Observar consumo'];
+
+        let round = 0;
+        const maxRounds = 10;
+        let incriminatingClueShown = false;
+
+        function getRandomSuspect() {
+            return suspects[Math.floor(Math.random() * suspects.length)];
+        }
+
+        function getRandomAction() {
+            return actionTypes[Math.floor(Math.random() * actionTypes.length)];
+        }
+
+        function getResponse(suspect, action) {
+            if (suspect.name === fugitive.name) {
+                const clue = selectedClues.find(c => c.action === action);
+                if (clue) {
+                    incriminatingClueShown = true;
+                    return clue.response;
+                }
+                return 'O suspeito parece desconfortável, mas não revela nada claro.';
+            } else {
+                const clue = negativeClues.find(c => c.action.includes(action));
+                if (clue) return clue.response;
+                return 'O suspeito parece calmo, mas suas respostas são vagas.';
+            }
+        }
+
+        function createCard(suspect, action) {
+            return {
+                title: `${action} ${suspect.name}`,
+                desc: `Execute esta ação em ${suspect.name}.`,
+                suspect: suspect,
+                action: action
+            };
+        }
+
+        function displayCards() {
+            const cardsDiv = document.getElementById('cards');
+            cardsDiv.innerHTML = '';
+
+            let actionCards = [];
+            if (round === 4 && !incriminatingClueShown) {
+                const clue = selectedClues[Math.floor(Math.random() * selectedClues.length)];
+                actionCards.push(createCard(fugitive, clue.action));
+                const suspect = getRandomSuspect();
+                const action = getRandomAction();
+                actionCards.push(createCard(suspect, action));
+            } else {
+                for (let i = 0; i < 2; i++) {
+                    const suspect = getRandomSuspect();
+                    const action = getRandomAction();
+                    actionCards.push(createCard(suspect, action));
+                }
+            }
+
+            actionCards.forEach(card => {
+                const cardElem = document.createElement('div');
+                cardElem.classList.add('card');
+                cardElem.innerHTML = `<h3>${card.title}</h3><p>${card.desc}</p>`;
+                cardElem.onclick = () => {
+                    const response = getResponse(card.suspect, card.action);
+                    document.getElementById('narrative').innerText = response;
+                    round++;
+                    if (round < maxRounds) {
+                        displayCards();
+                    } else {
+                        showAccusation();
+                    }
+                };
+                cardsDiv.appendChild(cardElem);
+            });
+
+            const riskCardElem = document.createElement('div');
+            riskCardElem.classList.add('card');
+            riskCardElem.innerHTML = `<h3>Arriscar um Suspeito</h3><p>Acuse alguém agora e termine a investigação.</p>`;
+            riskCardElem.onclick = () => {
+                showAccusation();
+            };
+            cardsDiv.appendChild(riskCardElem);
+        }
+
+        function showAccusation() {
+            document.getElementById('cards').style.display = 'none';
+            const accusationDiv = document.getElementById('accusation');
+            accusationDiv.style.display = 'flex';
+
+            const suspectsDiv = document.getElementById('suspects');
+            suspectsDiv.innerHTML = '';
+            suspects.forEach(suspect => {
+                const suspectElem = document.createElement('div');
+                suspectElem.classList.add('suspect');
+                suspectElem.innerHTML = `<p>${suspect.name}</p>`;
+                suspectElem.onclick = () => {
+                    const result = document.getElementById('result');
+                    const score = (10 - round) * 100;
+                    const credits = `\n\nJogo criado por Everton Medrado. Siga no Instagram: <a href="https://www.instagram.com/evertonmedrado/" target="_blank">evertonmedrado</a>`;
+                    if (suspect.name === fugitive.name) {
+                        const explanation = `Vitória! Você acusou o fugitivo correto, ${suspect.name}. ${selectedClues[0].explanation} Além disso, ${selectedClues[1].explanation.toLowerCase()} Pontuação: ${score}${credits}`;
+                        result.innerHTML = explanation;
+                    } else {
+                        result.innerHTML = `Derrota! Você acusou a pessoa errada. Pontuação: ${score}${credits}`;
+                    }
+                };
+                suspectsDiv.appendChild(suspectElem);
+            });
+        }
+
+        function createSnowflakes() {
+            const snow = document.getElementById('snow');
+            for (let i = 0; i < 100; i++) {
+                const flake = document.createElement('div');
+                flake.classList.add('snowflake');
+                flake.style.width = `${Math.random() * 3 + 1}px`;
+                flake.style.height = flake.style.width;
+                flake.style.left = `${Math.random() * 100}vw`;
+                flake.style.animationDuration = `${Math.random() * 5 + 5}s`;
+                flake.style.animationDelay = `${Math.random() * 5}s`;
+                snow.appendChild(flake);
+            }
+        }
+
+        createSnowflakes();
+    </script>
+</body>
+</html>
